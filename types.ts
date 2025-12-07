@@ -6,18 +6,20 @@ export enum ToneType {
   STORYTELLER = 'Storyteller'
 }
 
+export interface Remedy {
+  issue: string;
+  suggestion: string;
+  example: string;
+}
+
 export interface AnalysisResult {
   aiScore: number;
   burstinessScore: number;
   perplexityScore: number;
   detectedPatterns: string[];
   sentenceLengths: number[];
-  rewriteExplanation: string;
-}
-
-export interface HumanizeResponse {
-  analysis: AnalysisResult;
-  humanizedText: string;
+  remedies: Remedy[];
+  summary: string;
 }
 
 export interface ProcessingState {

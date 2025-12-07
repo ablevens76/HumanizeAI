@@ -1,78 +1,79 @@
 import { GoogleGenAI, Type, Schema } from "@google/genai";
-import { ToneType, HumanizeResponse } from "../types";
+import { ToneType, AnalysisResult } from "../types";
 
 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 const responseSchema: Schema = {
   type: Type.OBJECT,
   properties: {
-    analysis: {
-      type: Type.OBJECT,
-      properties: {
-        aiScore: { type: Type.INTEGER, description: "A score from 0-100 indicating how 'AI-like' the original text is (100 is very AI)." },
-        burstinessScore: { type: Type.INTEGER, description: "A score from 0-100 indicating sentence length variation (100 is highly varied)." },
-        perplexityScore: { type: Type.INTEGER, description: "A score from 0-100 indicating vocabulary complexity/unpredictability." },
-        detectedPatterns: {
-          type: Type.ARRAY,
-          items: { type: Type.STRING },
-          description: "List of specific AI-like patterns found (e.g., 'Repetitive structure', 'Overuse of distinct words like delve')."
-        },
-        sentenceLengths: {
-          type: Type.ARRAY,
-          items: { type: Type.INTEGER },
-          description: "An array of integers representing the word count of the first 10 sentences."
-        },
-        rewriteExplanation: { type: Type.STRING, description: "A brief explanation of what was changed to make it sound human." }
-      },
-      required: ["aiScore", "burstinessScore", "perplexityScore", "detectedPatterns", "sentenceLengths", "rewriteExplanation"]
+    aiScore: { type: Type.INTEGER, description: "A score from 0-100 indicating how 'AI-like' the original text is (100 is very AI)." },
+    burstinessScore: { type: Type.INTEGER, description: "A score from 0-100 indicating sentence length variation (100 is highly varied)." },
+    perplexityScore: { type: Type.INTEGER, description: "A score from 0-100 indicating vocabulary complexity/unpredictability." },
+    detectedPatterns: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+      description: "List of specific AI-like patterns found (e.g., 'Repetitive structure', 'Overuse of distinct words like delve')."
     },
-    humanizedText: {
-      type: Type.STRING,
-      description: "The rewritten text matching the requested tone."
-    }
+    sentenceLengths: {
+      type: Type.ARRAY,
+      items: { type: Type.INTEGER },
+      description: "An array of integers representing the word count of the first 10 sentences."
+    },
+    remedies: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          issue: { type: Type.STRING, description: "The specific problem identified (e.g., 'Predictable Sentence Structure')." },
+          suggestion: { type: Type.STRING, description: "Actionable advice on how to fix it manually." },
+          example: { type: Type.STRING, description: "A brief example of a manual fix for this specific issue." }
+        },
+        required: ["issue", "suggestion", "example"]
+      },
+      description: "A list of actionable steps the user can take to make the text sound more human."
+    },
+    summary: { type: Type.STRING, description: "A brief overall assessment of the writing style." }
   },
-  required: ["analysis", "humanizedText"]
+  required: ["aiScore", "burstinessScore", "perplexityScore", "detectedPatterns", "sentenceLengths", "remedies", "summary"]
 };
 
-export const humanizeText = async (input: string, tone: ToneType, imperfectionLevel: number): Promise<HumanizeResponse> => {
+export const analyzeText = async (input: string, tone: ToneType): Promise<AnalysisResult> => {
   const model = "gemini-2.5-flash";
   
   let toneInstruction = "";
   switch (tone) {
     case ToneType.ACADEMIC:
-      toneInstruction = "Formal, well-cited style but avoid robotic transitions like 'In conclusion'. Use varied sentence structures.";
+      toneInstruction = "Formal, well-cited style.";
       break;
     case ToneType.CASUAL:
-      toneInstruction = "Conversational, blog-post style. Use contractions, direct address, and simpler vocabulary.";
+      toneInstruction = "Conversational, blog-post style.";
       break;
     case ToneType.PROFESSIONAL:
-      toneInstruction = "Business appropriate but clear and concise. Avoid jargon overkill.";
+      toneInstruction = "Business appropriate but clear and concise.";
       break;
     case ToneType.RAW:
-      toneInstruction = "Draft quality. Include minor grammatical looseness, sentence fragments, run-on sentences, and lowercase styling to mimic a quick human typist. Do not be perfect.";
+      toneInstruction = "Draft quality, loose grammar.";
       break;
     case ToneType.STORYTELLER:
-      toneInstruction = "Narrative driven. Use sensory details, metaphors that aren't clichés, and emotional resonance.";
+      toneInstruction = "Narrative driven, emotional.";
       break;
   }
 
   const prompt = `
-    Act as a master editor and ghostwriter. Your goal is to take the provided text (which may be AI-generated) and rewrite it to sound authentically human.
+    Act as a master editor and AI detection expert. Your goal is NOT to rewrite the text, but to analyze it for "AI hallmarks" and provide the user with a "Remedy" plan to fix it themselves.
     
-    Current Text to analyze and rewrite:
+    Current Text to analyze:
     "${input}"
 
-    Tone Goal: ${toneInstruction}
-    Imperfection Level (0-100): ${imperfectionLevel}. (If high, introduce more natural stylistic flaws like long meandering sentences or abrupt short ones).
+    Intended Tone: ${toneInstruction}
 
     Tasks:
-    1. Analyze the input for "AI hallmarks" (predictable patterns, lack of burstiness, specific vocabulary like 'delve', 'tapestry').
-    2. Rewrite the text completely. 
-       - Increase "Burstiness" (vary sentence length significantly).
-       - Increase "Perplexity" (use unexpected but fitting vocabulary).
-       - If 'Raw' tone is selected, simulate human error patterns (informal grammar).
-       - Remove all "AI-isms".
-    3. Return the analysis and the rewrite in JSON format.
+    1. Analyze the input for AI patterns (predictable syntax, lack of burstiness, overuse of words like 'delve', 'tapestry', 'testament', 'landscape', robotic transitions).
+    2. Calculate specific scores for AI probability, burstiness, and perplexity.
+    3. Generate a list of "Remedies". These should be specific instructions on how to manually edit the text to make it sound human.
+       - Example Remedy: "You use 'Not only... but also' three times. Change one to a simple 'and' sentence and another to two separate sentences."
+       - Example Remedy: "The word 'delve' appears contextually forced. Use 'explore' or 'dig into' instead."
+    4. Return the analysis in JSON format.
   `;
 
   try {
@@ -82,16 +83,16 @@ export const humanizeText = async (input: string, tone: ToneType, imperfectionLe
       config: {
         responseMimeType: "application/json",
         responseSchema: responseSchema,
-        temperature: 1.2, // Higher temperature for more creative/random human-like output
+        temperature: 0.7, 
       },
     });
 
     if (response.text) {
-      return JSON.parse(response.text) as HumanizeResponse;
+      return JSON.parse(response.text) as AnalysisResult;
     }
     throw new Error("No response generated");
   } catch (error) {
-    console.error("Error humanizing text:", error);
+    console.error("Error analyzing text:", error);
     throw error;
   }
 };

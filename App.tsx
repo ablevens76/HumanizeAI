@@ -1,15 +1,13 @@
 import React, { useState } from 'react';
-import { Wand2, AlertCircle, Fingerprint } from 'lucide-react';
+import { ScanSearch, AlertCircle, Fingerprint } from 'lucide-react';
 import OutputPanel from './components/OutputPanel';
 import { ToneType, AnalysisResult } from './types';
-import { humanizeText } from './services/gemini';
+import { analyzeText } from './services/gemini';
 
 const App: React.FC = () => {
   const [inputText, setInputText] = useState('');
   const [tone, setTone] = useState<ToneType>(ToneType.CASUAL);
-  const [imperfectionLevel, setImperfectionLevel] = useState(50);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [humanizedText, setHumanizedText] = useState('');
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -21,11 +19,10 @@ const App: React.FC = () => {
     setAnalysis(null);
 
     try {
-      const result = await humanizeText(inputText, tone, imperfectionLevel);
-      setHumanizedText(result.humanizedText);
-      setAnalysis(result.analysis);
+      const result = await analyzeText(inputText, tone);
+      setAnalysis(result);
     } catch (err) {
-      setError("Failed to process text. Please try again or check your API limit.");
+      setError("Failed to analyze text. Please try again or check your text length.");
       console.error(err);
     } finally {
       setIsProcessing(false);
@@ -43,12 +40,12 @@ const App: React.FC = () => {
             </div>
             <div>
               <h1 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-emerald-400 to-cyan-400">
-                HumanizeAI
+                PatternDetective
               </h1>
-              <p className="text-xs text-slate-500 font-mono">Anti-Detection & Style Refiner</p>
+              <p className="text-xs text-slate-500 font-mono">AI Detection & Analysis Tool</p>
             </div>
           </div>
-          <div className="text-xs text-slate-600 border border-slate-800 rounded-full px-3 py-1 bg-slate-900">
+          <div className="text-xs text-slate-600 border border-slate-800 rounded-full px-3 py-1 bg-slate-900 hidden sm:block">
             Powered by Gemini 2.5
           </div>
         </div>
@@ -61,12 +58,12 @@ const App: React.FC = () => {
         <div className="flex flex-col space-y-6 h-full">
           <div className="flex-1 flex flex-col bg-slate-900 rounded-2xl border border-slate-800 shadow-xl overflow-hidden">
             <div className="p-4 border-b border-slate-800 bg-slate-800/30 flex justify-between items-center">
-              <h2 className="text-sm font-semibold text-slate-300">Input Source</h2>
+              <h2 className="text-sm font-semibold text-slate-300">Text to Analyze</h2>
               <span className="text-xs text-slate-500">{inputText.length} chars</span>
             </div>
             <textarea
               className="flex-1 w-full bg-transparent p-4 resize-none focus:outline-none focus:bg-slate-800/20 transition-colors font-mono text-sm leading-relaxed text-slate-300 custom-scrollbar placeholder-slate-600"
-              placeholder="Paste your AI-generated text here to 'humanize' it..."
+              placeholder="Paste the text you suspect is AI-generated (or text you want to check before publishing)..."
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               spellCheck={false}
@@ -78,7 +75,8 @@ const App: React.FC = () => {
             
             {/* Tone Selector */}
             <div className="space-y-3">
-              <label className="text-sm font-medium text-slate-400 block">Target Tone</label>
+              <label className="text-sm font-medium text-slate-400 block">Intended Context/Tone</label>
+              <p className="text-xs text-slate-500 mb-2">Analyzing against specific tone expectations helps identify unnatural phrasing.</p>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {Object.values(ToneType).map((t) => (
                   <button
@@ -96,27 +94,6 @@ const App: React.FC = () => {
               </div>
             </div>
 
-            {/* Imperfection Slider */}
-            <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <label className="text-sm font-medium text-slate-400">Human Imperfection</label>
-                <span className="text-xs font-mono text-emerald-500 bg-emerald-950/30 px-2 py-1 rounded">
-                  {imperfectionLevel}%
-                </span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                value={imperfectionLevel}
-                onChange={(e) => setImperfectionLevel(Number(e.target.value))}
-                className="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-              />
-              <p className="text-xs text-slate-500">
-                Higher values introduce looser grammar, varied sentence structures, and "raw" draft qualities.
-              </p>
-            </div>
-
             {/* Action Button */}
             <button
               onClick={handleAnalyze}
@@ -128,10 +105,10 @@ const App: React.FC = () => {
               }`}
             >
               {isProcessing ? (
-                <>Processing...</>
+                <>Scanning...</>
               ) : (
                 <>
-                  <Wand2 className="w-5 h-5" /> Humanize Text
+                  <ScanSearch className="w-5 h-5" /> Analyze Patterns
                 </>
               )}
             </button>
@@ -147,11 +124,10 @@ const App: React.FC = () => {
         {/* Right Column: Output */}
         <div className="bg-slate-900 rounded-2xl border border-slate-800 shadow-xl overflow-hidden h-full flex flex-col">
           <div className="p-4 border-b border-slate-800 bg-slate-800/30">
-            <h2 className="text-sm font-semibold text-slate-300">Analysis & Result</h2>
+            <h2 className="text-sm font-semibold text-slate-300">Detection Report & Remedies</h2>
           </div>
           <div className="flex-1 p-4 lg:p-6 overflow-hidden">
             <OutputPanel 
-              humanizedText={humanizedText}
               analysis={analysis}
               isLoading={isProcessing}
             />
@@ -161,8 +137,8 @@ const App: React.FC = () => {
       </main>
 
       <footer className="p-4 text-center text-xs text-slate-600 border-t border-slate-900">
-        <p>HumanizeAI is an educational tool designed to improve writing authenticity. </p>
-        <p className="mt-1 opacity-50">Results are probabilistic and not guaranteed to bypass all detection systems.</p>
+        <p>PatternDetective analyzes text for common AI generation artifacts.</p>
+        <p className="mt-1 opacity-50">Use the provided remedies to manually improve authenticity.</p>
       </footer>
     </div>
   );
