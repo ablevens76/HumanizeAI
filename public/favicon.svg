@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="HumanizeAI Prose Rhythm Logo">
+  <rect width="64" height="64" rx="14" fill="#181A1F"/>
+  <rect x="6" y="6" width="52" height="52" rx="10" fill="none" stroke="#F7F4EE" stroke-opacity="0.14" stroke-width="1.5"/>
+  <!-- Stylized sentence-rhythm barcode forming an editorial pulse -->
+  <rect x="13" y="30" width="5" height="20" rx="2" fill="#E9A94D"/>
+  <rect x="21" y="14" width="5" height="36" rx="2" fill="#C84B31"/>
+  <rect x="29" y="24" width="5" height="26" rx="2" fill="#F7F4EE"/>
+  <rect x="37" y="36" width="5" height="14" rx="2" fill="#52B788"/>
+  <rect x="45" y="18" width="5" height="32" rx="2" fill="#699EE2"/>
+  <line x1="11" y1="31" x2="53" y2="31" stroke="#F7F4EE" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="3 2"/>
+</svg>
