@@ -1,5 +1,0 @@
-{
-  "name": "PatternDetective",
-  "description": "An analysis tool that identifies AI-generated writing patterns and provides actionable remedies for users to manually improve their text.",
-  "requestFramePermissions": []
-}
